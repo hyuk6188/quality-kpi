@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1440">
+<title>퍼시스 충주공장 — 목제 품질 대시보드</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=DM+Mono:wght@400;500&family=Bebas+Neue&display=swap');
+
+:root {
+  --bg:#f4f5f7; --bg2:#ffffff; --bg3:#f0f1f3;
+  --border:rgba(0,0,0,0.08); --border2:rgba(0,0,0,0.13);
+  --text:#1a1d23; --text2:#6b7280; --text3:#9ca3af;
+  --coral:#d94f3f; --coral-dim:rgba(217,79,63,0.08);
+  --green:#1f8f5a; --green-dim:rgba(31,143,90,0.08);
+  --amber:#c07a10; --amber-dim:rgba(192,122,16,0.08);
+  --blue:#2563c9; --blue-dim:rgba(37,99,201,0.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);font-size:13px;line-height:1.6}
+
+/* ── HEADER ── */
+.site-header{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 48px;display:flex;align-items:center;justify-content:space-between;height:60px;position:sticky;top:0;z-index:100}
+.header-brand{display:flex;align-items:center;gap:14px}
+.header-eyebrow{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.15em;color:var(--text3);text-transform:uppercase}
+.header-title{font-size:14px;font-weight:500;letter-spacing:-.01em;color:var(--text)}
+.divider-v{width:1px;height:22px;background:var(--border2)}
+.header-meta{display:flex;align-items:center;gap:10px}
+.badge{font-family:'DM Mono',monospace;font-size:10px;padding:4px 10px;border-radius:6px;letter-spacing:.04em;font-weight:500}
+.badge-ok{background:#edf7f1;color:#1a7a4a;border:1px solid rgba(31,143,90,.2)}
+.badge-warn{background:#fef2f1;color:#b83a2c;border:1px solid rgba(217,79,63,.2)}
+.badge-neutral{background:var(--bg3);color:var(--text2);border:1px solid var(--border)}
+
+/* header buttons */
+.hbtn{display:flex;align-items:center;gap:8px;padding:7px 16px;border-radius:8px;font-size:12px;font-family:'Noto Sans KR',sans-serif;cursor:pointer;border:1px solid var(--border2);background:var(--bg2);color:var(--text2);transition:all .15s;white-space:nowrap;line-height:1}
+.hbtn:hover{background:var(--bg3);color:var(--text);border-color:var(--border2)}
+.hbtn .btn-icon{width:18px;height:18px;border-radius:5px;background:rgba(0,0,0,.06);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+.hbtn .btn-label{font-size:12px}
+.hbtn.primary{background:#2563c9;border-color:#2563c9;color:#fff}
+.hbtn.primary:hover{background:#1a4fa0;border-color:#1a4fa0}
+.hbtn.primary .btn-icon{background:rgba(255,255,255,.18);color:#fff}
+
+/* ── PAGE ── */
+.page{max-width:1440px;margin:0 auto;padding:40px 48px 80px;display:flex;flex-direction:column;gap:48px}
+.section{display:flex;flex-direction:column;gap:20px}
+.section-head{display:flex;align-items:baseline;gap:16px}
+.section-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.2em;color:var(--text3);text-transform:uppercase}
+.section-title{font-size:18px;font-weight:500;letter-spacing:-.02em}
+.section-rule{flex:1;height:1px;background:var(--border)}
+
+/* ── HERO ── */
+.hero{border:1px solid var(--border);border-radius:14px;background:var(--bg2);padding:40px 48px;display:flex;align-items:flex-end;justify-content:space-between;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-60px;right:-60px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(224,90,78,.06) 0%,transparent 70%);pointer-events:none}
+.hero-eyebrow{font-family:'DM Mono',monospace;font-size:10px;color:var(--coral);letter-spacing:.2em;text-transform:uppercase;margin-bottom:10px}
+.hero-heading{font-family:'Bebas Neue',sans-serif;font-size:64px;letter-spacing:.04em;line-height:1;margin-bottom:12px}
+.hero-sub{font-size:13px;color:var(--text2);display:flex;gap:20px}
+.hero-sub span{display:flex;align-items:center;gap:6px}
+.hero-sub span::before{content:'';width:4px;height:4px;border-radius:50%;background:var(--text3);display:inline-block}
+.hero-stat-label{font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);letter-spacing:.1em;margin-bottom:6px;text-align:right}
+.hero-stat-val{font-family:'Bebas Neue',sans-serif;font-size:48px;letter-spacing:.04em;line-height:1}
+
+/* ── KPI ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px 22px;display:flex;flex-direction:column;gap:10px;position:relative;overflow:hidden;animation:fadeUp .5s ease both}
+.kpi-card::after{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:3px 0 0 3px}
+.kpi-card.ok::after{background:var(--green)} .kpi-card.warn::after{background:var(--coral)} .kpi-card.caution::after{background:var(--amber)} .kpi-card.info::after{background:var(--blue)}
+.kpi-top{display:flex;align-items:center;justify-content:space-between}
+.kpi-name{font-size:11px;color:var(--text2)}
+.kpi-value{font-family:'Bebas Neue',sans-serif;font-size:38px;letter-spacing:.04em;line-height:1}
+.kpi-card.ok .kpi-value{color:var(--green)} .kpi-card.warn .kpi-value{color:var(--coral)} .kpi-card.caution .kpi-value{color:var(--amber)} .kpi-card.info .kpi-value{color:var(--blue)}
+.kpi-unit{font-family:'Noto Sans KR',sans-serif;font-size:16px;font-weight:400;margin-left:2px}
+.kpi-meta{display:flex;align-items:center;justify-content:space-between}
+.kpi-target{font-size:11px;color:var(--text3)}
+.kpi-delta{font-family:'DM Mono',monospace;font-size:10px;padding:2px 8px;border-radius:20px}
+.kpi-delta.up{background:var(--coral-dim);color:var(--coral)} .kpi-delta.dn{background:var(--green-dim);color:var(--green)} .kpi-delta.mid{background:var(--amber-dim);color:var(--amber)}
+
+/* ── CHARTS ── */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chart-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px 22px;animation:fadeUp .5s ease both}
+.chart-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.chart-title{font-size:13px;font-weight:500}
+.chart-legend{display:flex;gap:14px}
+.legend-item{display:flex;align-items:center;gap:5px;font-family:'DM Mono',monospace;font-size:10px;color:var(--text3)}
+.lsq{width:12px;height:6px;border-radius:2px} .lln{width:14px;height:0;border-top:1.5px solid} .ldash{width:14px;height:0;border-top:1.5px dashed}
+.cbox{position:relative;width:100%;height:230px}
+
+/* ── TABLE / PROGRESS ── */
+.bottom-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:12px}
+.table-card,.progress-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px 22px}
+.progress-card{background:transparent;border:none;padding:0}
+.table-card-title,.progress-card-title{font-size:13px;font-weight:500;margin-bottom:16px}
+.data-table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+.data-table th{padding:7px 10px;text-align:left;border-bottom:1px solid var(--border);color:var(--text3);font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.05em;font-weight:400}
+.data-table td{padding:7px 10px;border-bottom:1px solid rgba(0,0,0,.05);color:var(--text)}
+.data-table tr:last-child td{border-bottom:none}
+.data-table td.row-label{color:var(--text2);font-size:11px}
+.pill{display:inline-block;font-family:'DM Mono',monospace;font-size:10px;padding:2px 7px;border-radius:20px}
+.p-ok{background:var(--green-dim);color:var(--green)} .p-warn{background:var(--amber-dim);color:var(--amber)} .p-bad{background:var(--coral-dim);color:var(--coral)}
+.prow{padding:10px 0;border-bottom:1px solid rgba(0,0,0,.05)}
+.prow:last-child{border-bottom:none}
+.phead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.plabel{font-size:11px;color:var(--text2)}
+.pstatus{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.05em}
+.pstatus.ok{color:var(--green)} .pstatus.warn{color:var(--amber)} .pstatus.bad{color:var(--coral)}
+.pbar{height:5px;background:rgba(0,0,0,.07);border-radius:3px;overflow:hidden}
+.pfill{height:100%;border-radius:3px;transition:width .8s ease}
+
+/* ── FOOTER ── */
+.site-footer{border-top:1px solid var(--border);padding:24px 48px;display:flex;align-items:center;justify-content:space-between}
+.footer-text{font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);letter-spacing:.08em}
+
+/* ── MODAL OVERLAY ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:16px;width:860px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--border)}
+.modal-title{font-size:15px;font-weight:500}
+.modal-close{width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:8px;cursor:pointer;color:var(--text3);background:transparent;border:none;font-size:18px;transition:all .15s}
+.modal-close:hover{background:rgba(0,0,0,.06);color:var(--text)}
+
+/* tab bar inside modal */
+.modal-tabs{display:flex;gap:4px;padding:16px 24px 0;border-bottom:1px solid var(--border)}
+.mtab{padding:8px 18px;font-size:12px;border-radius:8px 8px 0 0;cursor:pointer;color:var(--text3);border:1px solid transparent;border-bottom:none;transition:all .15s;position:relative;bottom:-1px}
+.mtab.active{color:var(--text);background:var(--bg3);border-color:var(--border)}
+.mtab:hover:not(.active){color:var(--text2)}
+.modal-body{flex:1;overflow-y:auto;padding:24px}
+
+/* tab panels */
+.tab-panel{display:none} .tab-panel.active{display:block}
+
+/* ── MANUAL INPUT ── */
+.form-section-title{font-size:11px;font-family:'DM Mono',monospace;letter-spacing:.15em;color:var(--text3);text-transform:uppercase;margin-bottom:12px;margin-top:20px}
+.form-section-title:first-child{margin-top:0}
+.form-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:8px}
+.form-row-label{font-size:11px;color:var(--text2);display:flex;align-items:center;padding:0 4px}
+.form-field{display:flex;flex-direction:column;gap:4px}
+.field-label{font-size:10px;font-family:'DM Mono',monospace;color:var(--text3);letter-spacing:.05em}
+.field-input{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:12px;color:var(--text);font-family:'Noto Sans KR',sans-serif;transition:border .15s;outline:none;width:100%}
+.field-input:focus{border-color:rgba(37,99,201,.4)}
+.field-input::placeholder{color:var(--text3)}
+.field-input.has-val{border-color:rgba(37,99,201,.4);background:var(--blue-dim)}
+.month-selector{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.month-btn{padding:5px 12px;border-radius:20px;font-size:11px;font-family:'DM Mono',monospace;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text3);transition:all .15s}
+.month-btn:hover{border-color:var(--border2);color:var(--text2)}
+.month-btn.active{background:var(--blue-dim);border-color:rgba(74,143,221,.4);color:var(--blue)}
+
+/* ── EXCEL PANEL ── */
+.excel-drop{border:2px dashed var(--border2);border-radius:12px;padding:32px;text-align:center;cursor:pointer;transition:all .2s;position:relative;background:var(--bg3)}
+.excel-drop:hover,.excel-drop.dragover{border-color:rgba(37,99,201,.5);background:var(--blue-dim)}
+.excel-drop input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.excel-icon{font-size:40px;margin-bottom:12px;opacity:.4}
+.excel-drop-title{font-size:14px;font-weight:500;color:var(--text);margin-bottom:6px}
+.excel-drop-sub{font-size:12px;color:var(--text2);margin-bottom:4px}
+.excel-drop-hint{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace}
+.excel-paste-area{margin-top:20px}
+.paste-label{font-size:11px;font-family:'DM Mono',monospace;letter-spacing:.1em;color:var(--text3);text-transform:uppercase;margin-bottom:8px}
+.paste-box{width:100%;height:140px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:11px;font-family:'DM Mono',monospace;color:var(--text2);resize:none;outline:none;transition:border .15s}
+.paste-box:focus{border-color:rgba(0,0,0,.2)}
+.paste-box::placeholder{color:var(--text3)}
+.format-hint{margin-top:16px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.format-hint-title{font-size:10px;font-family:'DM Mono',monospace;color:var(--text3);letter-spacing:.1em;margin-bottom:10px}
+.format-table{width:100%;border-collapse:collapse;font-size:10px;font-family:'DM Mono',monospace}
+.format-table th{padding:4px 8px;text-align:left;color:var(--text3);border-bottom:1px solid var(--border)}
+.format-table td{padding:4px 8px;color:var(--text2)}
+.preview-area{margin-top:16px;display:none}
+.preview-title{font-size:10px;font-family:'DM Mono',monospace;color:var(--text3);letter-spacing:.1em;margin-bottom:8px}
+.preview-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.preview-cell{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:8px;text-align:center}
+.preview-cell-label{font-size:9px;font-family:'DM Mono',monospace;color:var(--text3);margin-bottom:3px}
+.preview-cell-val{font-size:13px;font-weight:500;color:var(--blue)}
+
+/* modal footer */
+.modal-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-msg{font-size:11px;color:var(--text3)}
+.modal-msg.ok{color:var(--green)} .modal-msg.err{color:var(--coral)}
+.modal-actions{display:flex;gap:8px}
+.mbtn{padding:8px 18px;border-radius:8px;font-size:12px;font-family:'Noto Sans KR',sans-serif;cursor:pointer;transition:all .15s}
+.mbtn.cancel{background:transparent;border:1px solid var(--border2);color:var(--text2)}
+.mbtn.cancel:hover{background:var(--bg3)}
+.mbtn.apply{background:var(--coral-dim);border:1px solid rgba(224,90,78,.4);color:var(--coral)}
+.mbtn.apply:hover{background:rgba(224,90,78,.2)}
+
+/* ── DEPT TABS ── */
+.dept-tab{padding:7px 16px;font-size:12px;border-radius:8px 8px 0 0;cursor:pointer;border:1px solid var(--border);border-bottom:none;background:var(--bg3);color:var(--text2);transition:all .15s;font-family:'Noto Sans KR',sans-serif;white-space:nowrap;flex-shrink:0}
+.dept-tab:hover{color:var(--text);background:var(--bg2)}
+.dept-tab.active{background:var(--bg2);color:var(--text);border-color:var(--border);font-weight:500}
+.dept-panel{display:none;background:var(--bg2);border:1px solid var(--border);border-radius:0 10px 10px 10px;padding:24px;animation:fadeUp .25s ease}
+.dept-panel.active{display:block}
+.dept-panel-title{font-size:15px;font-weight:500;color:var(--text);margin-bottom:18px;display:flex;align-items:center;gap:8px}
+.dept-panel-title span{font-size:11px;font-weight:400;color:var(--text3);font-family:'DM Mono',monospace}
+.dept-note-label{font-size:11px;color:var(--text2);margin:20px 0 8px;display:flex;align-items:center;gap:6px}
+.dept-note-label::before{content:'•';color:var(--text3)}
+.dept-note{width:100%;min-height:64px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-size:12px;font-family:'Noto Sans KR',sans-serif;color:var(--text);resize:vertical;outline:none;transition:border .15s}
+.dept-note:focus{border-color:var(--border2)}
+.hero{animation:fadeUp .5s ease both}
+.kpi-card:nth-child(1){animation-delay:.05s} .kpi-card:nth-child(2){animation-delay:.1s} .kpi-card:nth-child(3){animation-delay:.15s} .kpi-card:nth-child(4){animation-delay:.2s}
+.kpi-card:nth-child(5){animation-delay:.25s} .kpi-card:nth-child(6){animation-delay:.3s} .kpi-card:nth-child(7){animation-delay:.35s} .kpi-card:nth-child(8){animation-delay:.4s}
+.chart-card:nth-child(1){animation-delay:.25s} .chart-card:nth-child(2){animation-delay:.3s} .chart-card:nth-child(3){animation-delay:.35s} .chart-card:nth-child(4){animation-delay:.4s}
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<header class="site-header">
+  <div class="header-brand">
+    <div>
+      <div class="header-eyebrow">PERSYS · CHUNGJU FACTORY</div>
+    </div>
+    <div class="divider-v"></div>
+    <span class="badge badge-neutral" id="periodBadge">26년 1~4월 누적</span>
+  </div>
+  <div class="header-meta">
+    <span class="badge badge-ok" id="badgeDefect">불량률 달성</span>
+    <span class="badge badge-warn" id="badgeRepair">하자비율 초과</span>
+    <button class="hbtn" onclick="openModal('manual')">
+      <span class="btn-icon">✏</span>
+      <span class="btn-label">수기 입력</span>
+    </button>
+    <button class="hbtn primary" onclick="openModal('excel')">
+      <span class="btn-icon">↑</span>
+      <span class="btn-label">엑셀 업로드</span>
+    </button>
+  </div>
+</header>
+
+<!-- ── MAIN ── -->
+<main class="page">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-left">
+      <div class="hero-eyebrow">QUALITY DASHBOARD — 2026</div>
+      <div class="hero-heading">품질 KPI 종합</div>
+    </div>
+    <div class="hero-right">
+      <div class="hero-stat-label">26년 누적 불량 건수</div>
+      <div class="hero-stat-val" id="heroDefectCount" style="color:var(--green)">386</div>
+      <div style="font-size:11px;color:var(--text3);margin-top:6px;font-family:'DM Mono',monospace;" id="heroDefectPct">목표 1,422건 대비 27%</div>
+    </div>
+  </div>
+
+  <!-- KPI -->
+  <section class="section">
+    <div class="section-head">
+      <span class="section-label">01</span>
+      <span class="section-title">KPI 요약</span>
+      <div class="section-rule"></div>
+      <span style="font-size:11px;color:var(--text3)">26년 누적 vs 목표</span>
+    </div>
+    <div class="kpi-grid" id="kpiGrid"></div>
+  </section>
+
+  <!-- DETAIL -->
+  <section class="section">
+    <div class="section-head">
+      <span class="section-label">02</span>
+      <span class="section-title">상세 분석</span>
+      <div class="section-rule"></div>
+    </div>
+    <div class="bottom-grid" style="grid-template-columns:1fr">
+      <div class="table-card" style="overflow-x:auto">
+        <div class="table-card-title">월별 KPI 상세</div>
+        <table class="data-table" id="detailTable" style="min-width:700px">
+          <thead><tr><th style="width:120px">구분</th><th>1월</th><th>2월</th><th>3월</th><th>4월</th><th>5월</th><th>6월</th><th>7월</th><th>8월</th><th>9월</th><th>10월</th><th>11월</th><th>12월</th><th>누적</th></tr></thead>
+          <tbody id="detailTbody"></tbody>
+        </table>
+      </div>
+  </section>
+
+  <!-- CHARTS -->
+  <section class="section">
+    <div class="section-head">
+      <span class="section-label">03</span>
+      <span class="section-title">월별 추이</span>
+      <div class="section-rule"></div>
+      <span style="font-size:11px;color:var(--text3)">26년 누적 vs 25년 실적</span>
+    </div>
+    <div class="charts-grid">
+      <div class="chart-card"><div class="chart-header"><span class="chart-title">불량 건수</span><div class="chart-legend"><span class="legend-item"><span class="lsq" style="background:rgba(37,99,201,.7)"></span>26년</span><span class="legend-item"><span class="lln" style="border-color:#555b6e"></span>25년</span><span class="legend-item"><span class="ldash" style="border-color:#d94f3f"></span>목표</span></div></div><div class="cbox"><canvas id="c1" role="img" aria-label="불량 건수 추이">불량 건수 월별 추이</canvas></div></div>
+      <div class="chart-card"><div class="chart-header"><span class="chart-title">매출액 대비 불량률</span><div class="chart-legend"><span class="legend-item"><span class="lsq" style="background:rgba(37,99,201,.7)"></span>26년</span><span class="legend-item"><span class="lln" style="border-color:#555b6e"></span>25년</span></div></div><div class="cbox"><canvas id="c2" role="img" aria-label="불량률 추이">불량률 월별 추이</canvas></div></div>
+      <div class="chart-card"><div class="chart-header"><span class="chart-title">하자보수비 (백만원)</span><div class="chart-legend"><span class="legend-item"><span class="lsq" style="background:rgba(74,178,100,.75)"></span>26년</span><span class="legend-item"><span class="lln" style="border-color:#555b6e"></span>25년</span><span class="legend-item"><span class="ldash" style="border-color:#d94f3f"></span>목표</span></div></div><div class="cbox"><canvas id="c3" role="img" aria-label="하자보수비 추이">하자보수비 월별 추이</canvas></div></div>
+      <div class="chart-card"><div class="chart-header"><span class="chart-title">매출액 대비 하자보수비율</span><div class="chart-legend"><span class="legend-item"><span class="lsq" style="background:rgba(74,178,100,.75)"></span>26년</span><span class="legend-item"><span class="lln" style="border-color:#555b6e"></span>25년</span></div></div><div class="cbox"><canvas id="c4" role="img" aria-label="하자보수비율 추이">하자보수비율 월별 추이</canvas></div></div>
+    </div>
+  </section>
+
+  <!-- 부문별 상세 -->
+  <section class="section">
+    <div class="section-head">
+      <span class="section-label">04</span>
+      <span class="section-title">KPI 부문별 상세</span>
+      <div class="section-rule"></div>
+      <span style="font-size:11px;color:var(--text3)">매출액·불량·하자보수비·클레임 · 26년 월별</span>
+    </div>
+
+    <!-- 부문 탭 -->
+    <div style="display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;margin-bottom:0" id="deptTabs"></div>
+
+    <!-- 부문별 패널 -->
+    <div id="deptPanels"></div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <span class="footer-text">PERSYS CHUNGJU FACTORY · 목제 품질 대시보드 · 제조DT개발팀</span>
+  <span class="footer-text">※ 불량률 = 불량(건) ÷ 매출액(백만원) × 100 · 2026 기준</span>
+</footer>
+
+<!-- ════════════════════════════════════════
+     MODAL
+════════════════════════════════════════ -->
+<div class="modal-overlay" id="modalOverlay" onclick="handleOverlayClick(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div style="font-size:15px;font-weight:500;color:var(--text)" id="modalTitle">데이터 입력</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px" id="modalSubtitle">입력할 탭을 선택하세요</div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+
+    <div class="modal-tabs">
+      <div class="mtab active" id="tab-manual" onclick="switchTab('manual')">✏ 수기 입력</div>
+      <div class="mtab" id="tab-dept"   onclick="switchTab('dept')">🏭 부문별 입력</div>
+      <div class="mtab" id="tab-excel"  onclick="switchTab('excel')">↑ 엑셀 업로드</div>
+    </div>
+
+    <div class="modal-body">
+
+      <!-- ── 수기 입력 ── -->
+      <div class="tab-panel active" id="panel-manual">
+        <div style="font-size:12px;color:var(--text2);margin-bottom:14px">월을 선택하고 해당 월 KPI 데이터를 입력하세요. 빈칸은 기존값을 유지합니다.</div>
+        <div class="month-selector" id="monthSelector"></div>
+
+        <div style="background:var(--bg3);border-radius:10px;padding:16px;margin-bottom:16px">
+          <div style="display:grid;grid-template-columns:130px 1fr 70px 100px;gap:8px;margin-bottom:8px">
+            <div style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;letter-spacing:.05em">항목</div>
+            <div style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;text-align:center">입력값</div>
+            <div style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;text-align:center">단위</div>
+            <div style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;text-align:right">연간 목표</div>
+          </div>
+          <div id="manualFields"></div>
+        </div>
+
+        <details style="margin-top:4px">
+          <summary style="font-size:11px;color:var(--text3);cursor:pointer;padding:4px 0;font-family:'DM Mono',monospace;letter-spacing:.05em">연간 목표값 수정 (선택)</summary>
+          <div style="margin-top:12px" id="targetFields"></div>
+        </details>
+      </div>
+
+      <!-- ── 부문별 입력 ── -->
+      <div class="tab-panel" id="panel-dept">
+        <div style="font-size:12px;color:var(--text2);margin-bottom:12px">부문을 선택하고 월별 데이터를 입력하세요. 반영 버튼을 누르면 대시보드에 적용됩니다.</div>
+        <div style="display:flex;gap:5px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;margin-bottom:16px" id="deptInputTabs"></div>
+        <div id="deptInputForm"></div>
+      </div>
+
+      <!-- ── 엑셀 업로드 ── -->
+      <div class="tab-panel" id="panel-excel">
+        <div style="font-size:12px;color:var(--text2);margin-bottom:16px">엑셀 파일을 드래그&드롭하거나, 셀을 복사해 붙여넣기하세요.</div>
+
+        <div class="excel-drop" id="excelDrop">
+          <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" onchange="handleFileUpload(event)">
+          <div style="font-size:32px;margin-bottom:8px;opacity:.35">📊</div>
+          <div style="font-size:13px;font-weight:500;color:var(--text);margin-bottom:4px" id="excelDropTitle">엑셀 / CSV 파일 드롭</div>
+          <div style="font-size:11px;color:var(--text2)">또는 클릭해서 파일 선택</div>
+          <div style="font-size:10px;color:var(--text3);margin-top:4px;font-family:'DM Mono',monospace">.xlsx · .xls · .csv</div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:12px;margin:16px 0 10px">
+          <div style="flex:1;height:1px;background:var(--border)"></div>
+          <span style="font-size:11px;color:var(--text3)">또는 직접 붙여넣기</span>
+          <div style="flex:1;height:1px;background:var(--border)"></div>
+        </div>
+        <div style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;letter-spacing:.05em;margin-bottom:6px">엑셀 셀 복사 후 Ctrl+V</div>
+        <textarea class="paste-box" id="pasteBox" placeholder="엑셀에서 복사 후 붙여넣기 (행: 항목명, 열: 1월~12월)"></textarea>
+        <button class="mbtn apply" style="margin-top:8px;width:100%;justify-content:center;display:flex" onclick="parsePasteData()">붙여넣기 파싱</button>
+
+        <div class="format-hint">
+          <div class="format-hint-title">컬럼 순서 — A열(항목명) · B~M열(1~12월) · N열(목표, 선택)</div>
+          <table class="format-table">
+            <thead><tr><th>A열 항목명</th><th>B~M열</th><th>N열</th></tr></thead>
+            <tbody>
+              <tr><td>매출액(백만원)</td><td>각 월 수치</td><td>연간목표(선택)</td></tr>
+              <tr><td>불량(건)</td><td>각 월 수치</td><td>연간목표(선택)</td></tr>
+              <tr><td>브랜드(건)</td><td>각 월 수치</td><td>연간목표(선택)</td></tr>
+              <tr><td>하자보수비(백만원)</td><td>각 월 수치</td><td>연간목표(선택)</td></tr>
+              <tr><td>건당클레임비용(원)</td><td>각 월 수치</td><td>연간목표(선택)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="preview-area" id="previewArea">
+          <div class="preview-title">파싱 미리보기</div>
+          <div class="preview-grid" id="previewGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <span class="modal-msg" id="modalMsg"></span>
+      <div class="modal-actions">
+        <button class="mbtn cancel" onclick="closeModal()">취소</button>
+        <button class="mbtn apply" onclick="applyData()">대시보드 반영</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     SCRIPTS
+════════════════════════════════════════ -->
+<script>
+const MON = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+
+// ── 초기 데이터 ──
+let DATA = {
+  sales:   [26206,26554,20778,26171,null,null,null,null,null,null,null,null],
+  defect:  [99,95,101,91,null,null,null,null,null,null,null,null],
+  brand:   [69,105,89,87,null,null,null,null,null,null,null,null],
+  repair:  [50.9,60.1,43.4,59.7,null,null,null,null,null,null,null,null],
+  claim:   [302852,300418,228392,335186,null,null,null,null,null,null,null,null],
+  prev_defect:  [216,152,206,180,122,176,173,149,143,137,91,109],
+  prev_repair:  [60.3,28.8,33.8,36.9,0,129.6,50.8,0,0,62.2,31.5,47.1],
+  prev_defectRate:[1.05,0.92,0.88,0.86,0.80,0.73,1.16,1.05,null,1.42,1.07,0.98],
+  prev_repairRate:[0.23,0.20,0.17,0.21,0.24,0.26,0.20,null,null,0.32,0.44,0.25],
+};
+let TARGETS = { sales:null, defect:1422, brand:600, repair:366.5, claim:146600 };
+
+// ── 부문별 데이터 ──
+let DEPT_DATA = [
+  { name:'안성제품',      prev_sales:55666, prev_defect:71,  prev_repair:8.9,
+    target_defect:104,
+    sales:  [5698, 6044, 4570, 5283, null,null,null,null,null,null,null,null],
+    defect: [8,    10,   10,   4,    null,null,null,null,null,null,null,null],
+    repair: [0.9,  1.4,  10.2, 1.7,  null,null,null,null,null,null,null,null],
+    claim:  [107238,135300,1022440,421500, null,null,null,null,null,null,null,null],
+    note: '' },
+  { name:'안성상품',      prev_sales:null, prev_defect:null, prev_repair:null,
+    target_defect:null,
+    sales:  [null,null,null,null,null,null,null,null,null,null,null,null],
+    defect: [null,null,null,null,null,null,null,null,null,null,null,null],
+    repair: [null,null,null,null,null,null,null,null,null,null,null,null],
+    claim:  [null,null,null,null,null,null,null,null,null,null,null,null],
+    note: '' },
+  { name:'충주1',     prev_sales:51334, prev_defect:185, prev_repair:22.1, prev_claim:119537,
+    target_defect:null,
+    sales:  [5242,5929,3824,4425,null,null,null,null,null,null,null,null],
+    defect: [17,25,18,20,null,null,null,null,null,null,null,null],
+    repair: [1.8,6.4,1.0,2.5,null,null,null,null,null,null,null,null],
+    claim:  [105948,254058,97622,124260,null,null,null,null,null,null,null,null],
+    note: '' },
+  { name:'충주2',     prev_sales:14727, prev_defect:51, prev_repair:32.2, prev_claim:632078,
+    target_defect:230,
+    sales:  [1589,1496,1338,1120,null,null,null,null,null,null,null,null],
+    defect: [4,7,4,4,null,null,null,null,null,null,null,null],
+    repair: [1.7,1.7,1.2,3.0,null,null,null,null,null,null,null,null],
+    claim:  [427325,240186,310650,760250,null,null,null,null,null,null,null,null],
+    note: '' },
+  { name:'평택',      prev_sales:null, prev_defect:698, prev_repair:null,
+    target_defect:400,
+    sales:  [null,null,null,null,null,null,null,null,null,null,null,null],
+    defect: [32,17,33,26,null,null,null,null,null,null,null,null],
+    repair: [null,null,null,null,null,null,null,null,null,null,null,null],
+    claim:  [null,null,null,null,null,null,null,null,null,null,null,null],
+    note: '' },
+  { name:'소파',      prev_sales:null, prev_defect:29,  prev_repair:null,
+    target_defect:30,
+    sales:  [null,null,null,null,null,null,null,null,null,null,null,null],
+    defect: [5,2,3,3,null,null,null,null,null,null,null,null],
+    repair: [null,null,null,null,null,null,null,null,null,null,null,null],
+    claim:  [null,null,null,null,null,null,null,null,null,null,null,null],
+    note: '' },
+  { name:'VN목재', prev_sales:null, prev_defect:13,  prev_repair:null,
+    target_defect:12,
+    sales:  [null,null,null,null,null,null,null,null,null,null,null,null],
+    defect: [1,0,0,0,null,null,null,null,null,null,null,null],
+    repair: [null,null,null,null,null,null,null,null,null,null,null,null],
+    claim:  [null,null,null,null,null,null,null,null,null,null,null,null],
+    note: '' },
+  { name:'양지상품',  prev_sales:null, prev_defect:36,  prev_repair:null,
+    target_defect:40,
+    sales:  [null,null,null,null,null,null,null,null,null,null,null,null],
+    defect: [3,5,0,0,null,null,null,null,null,null,null,null],
+    repair: [null,null,null,null,null,null,null,null,null,null,null,null],
+    claim:  [null,null,null,null,null,null,null,null,null,null,null,null],
+    note: '' },
+  { name:'연구소',    prev_sales:null, prev_defect:15,  prev_repair:null,
+    target_defect:15,
+    sales:  [null,null,null,null,null,null,null,null,null,null,null,null],
+    defect: [0,1,1,0,null,null,null,null,null,null,null,null],
+    repair: [null,null,null,null,null,null,null,null,null,null,null,null],
+    claim:  [null,null,null,null,null,null,null,null,null,null,null,null],
+    note: '' },
+  { name:'제품응용개발',prev_sales:null,prev_defect:42, prev_repair:null,
+    target_defect:25,
+    sales:  [null,null,null,null,null,null,null,null,null,null,null,null],
+    defect: [2,1,1,2,null,null,null,null,null,null,null,null],
+    repair: [null,null,null,null,null,null,null,null,null,null,null,null],
+    claim:  [null,null,null,null,null,null,null,null,null,null,null,null],
+    note: '' },
+  { name:'바로스',    prev_sales:null, prev_defect:648, prev_repair:null,
+    target_defect:566,
+    sales:  [null,null,null,null,null,null,null,null,null,null,null,null],
+    defect: [24,23,27,30,null,null,null,null,null,null,null,null],
+    repair: [null,null,null,null,null,null,null,null,null,null,null,null],
+    claim:  [null,null,null,null,null,null,null,null,null,null,null,null],
+    note: '' },
+];
+
+const DEPT_ROWS = [
+  { key:'sales',  label:'매출액(백만원)',  fmt:(v)=>v!==null?v.toLocaleString():'—' },
+  { key:'defect', label:'불량(건)',        fmt:(v)=>v!==null?v:'—' },
+  { key:'defectRate', label:'불량률',      fmt:(v)=>v!==null?v.toFixed(2)+'%':'—', calc:true },
+  { key:'repair', label:'하자보수비(백만원)',fmt:(v)=>v!==null?v.toFixed(1):'—' },
+  { key:'repairRate', label:'하자보수비율', fmt:(v)=>v!==null?v.toFixed(2)+'%':'—', calc:true },
+  { key:'claim',  label:'클레임비용(원/건)',fmt:(v)=>v!==null?Math.round(v).toLocaleString():'—' },
+];
+
+function calcDeptRates(d){
+  d.defectRate  = d.defect.map((v,i)=> d.sales[i]&&v!==null ? +(v/d.sales[i]*100).toFixed(2) : null);
+  d.repairRate  = d.repair.map((v,i)=> d.sales[i]&&v!==null ? +(v/d.sales[i]*100).toFixed(2) : null);
+}
+
+function buildDeptTable(){
+  const tabsEl   = document.getElementById('deptTabs');
+  const panelsEl = document.getElementById('deptPanels');
+  if(!tabsEl || !panelsEl) return;
+
+  DEPT_DATA.forEach(d => calcDeptRates(d));
+
+  tabsEl.innerHTML = DEPT_DATA.map((d,i)=>`
+    <div class="dept-tab ${i===0?'active':''}" onclick="switchDept(${i})" id="dtab-${i}">${d.name}</div>
+  `).join('');
+
+  panelsEl.innerHTML = DEPT_DATA.map((d,i)=>{
+    const cum_sales  = d.sales.reduce((a,v)=>v!==null?a+v:a,0);
+    const cum_defect = d.defect.reduce((a,v)=>v!==null?a+v:a,0);
+    const cum_repair = d.repair.reduce((a,v)=>v!==null?a+v:a,0);
+    const n = d.defect.filter(v=>v!==null).length;
+    const cumDefectRate = cum_sales>0 ? (cum_defect/cum_sales*100).toFixed(2)+'%' : '—';
+    const cumRepairRate = cum_sales>0 ? (cum_repair/cum_sales*100).toFixed(2)+'%' : '—';
+    const cumClaim = d.claim.filter(v=>v!==null).length>0
+      ? Math.round(d.claim.reduce((a,v)=>v!==null?a+v:a,0)/d.claim.filter(v=>v!==null).length).toLocaleString() : '—';
+
+    const cumMap = {
+      sales: cum_sales>0?cum_sales.toLocaleString():'—',
+      defect: cum_defect,
+      defectRate: cumDefectRate,
+      repair: cum_repair>0?cum_repair.toFixed(1):'—',
+      repairRate: cumRepairRate,
+      claim: cumClaim,
+    };
+    const prevMap = {
+      sales: d.prev_sales ? d.prev_sales.toLocaleString() : '—',
+      defect: d.prev_defect !== null && d.prev_defect !== undefined ? d.prev_defect : '—',
+      defectRate: (d.prev_sales && d.prev_defect !== null) ? (d.prev_defect/d.prev_sales*100).toFixed(2)+'%' : '—',
+      repair: d.prev_repair !== null && d.prev_repair !== undefined ? d.prev_repair.toFixed(1) : '—',
+      repairRate: (d.prev_sales && d.prev_repair !== null) ? (d.prev_repair/d.prev_sales*100).toFixed(2)+'%' : '—',
+      claim: d.prev_claim ? Math.round(d.prev_claim).toLocaleString() : '—',
+    };
+
+    const monthCols = MON.map(m=>`<th style="text-align:center;min-width:52px">${m}</th>`).join('');
+    const bodyRows = DEPT_ROWS.map(r=>{
+      const arr = d[r.key] || Array(12).fill(null);
+      const cells = arr.map(v=>`<td style="text-align:center;font-size:12px">${v!==null&&v!==undefined ? r.fmt(v) : '<span style="color:var(--text3)">—</span>'}</td>`).join('');
+      const cumStyle = 'style="text-align:center;font-size:12px;color:var(--text)"';
+      const cumVal = cumMap[r.key] !== undefined ? cumMap[r.key] : '—';
+      const prevVal = prevMap[r.key] !== undefined ? prevMap[r.key] : '—';
+      return `<tr>
+        <td class="row-label" style="font-weight:500;font-size:12px">${r.label}</td>
+        <td style="text-align:center;color:var(--text2);font-size:12px">${prevVal}</td>
+        <td ${cumStyle}>${cumVal}</td>
+        ${cells}
+      </tr>`;
+    }).join('');
+
+    return `<div class="dept-panel ${i===0?'active':''}" id="dpanel-${i}">
+      <div class="dept-panel-title">${d.name} <span>매출·불량·하자보수비·클레임</span></div>
+      <div style="overflow-x:auto">
+        <table class="data-table" style="min-width:900px;table-layout:auto">
+          <thead>
+            <tr>
+              <th style="min-width:130px;background:var(--bg3)">구분</th>
+              <th style="text-align:center;min-width:80px;background:var(--bg3)">25년 실적(年)</th>
+              <th style="text-align:center;min-width:80px;background:var(--bg3)">26년 누적실적</th>
+              ${MON.map(m=>`<th style="text-align:center;min-width:52px;background:var(--bg3)">${m}</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>${bodyRows}</tbody>
+        </table>
+      </div>
+      <div class="dept-note-label">특이사항</div>
+      <textarea class="dept-note" id="note-${i}" placeholder="특이사항을 입력하세요..." oninput="DEPT_DATA[${i}].note=this.value">${d.note||''}</textarea>
+    </div>`;
+  }).join('');
+}
+
+function switchDept(idx){
+  document.querySelectorAll('.dept-tab').forEach((t,i)=>t.classList.toggle('active',i===idx));
+  document.querySelectorAll('.dept-panel').forEach((p,i)=>p.classList.toggle('active',i===idx));
+}
+
+// ── 파생 계산 ──
+function calcRates() {
+  DATA.defectRate = DATA.defect.map((d,i)=> DATA.sales[i]&&d!==null ? +(d/DATA.sales[i]*100).toFixed(2) : null);
+  DATA.brandRate  = DATA.brand.map((b,i)=> DATA.sales[i]&&b!==null ? +(b/DATA.sales[i]*100).toFixed(2) : null);
+  DATA.repairRate = DATA.repair.map((r,i)=> DATA.sales[i]&&r!==null ? +(r/DATA.sales[i]*100).toFixed(2) : null);
+}
+function sumValid(arr){ return arr.reduce((a,v)=>v!==null?a+v:a,0); }
+function lastValid(arr){ for(let i=arr.length-1;i>=0;i--){if(arr[i]!==null)return arr[i];} return null; }
+function countValid(arr){ return arr.filter(v=>v!==null).length; }
+
+// ── CHARTS ──
+let charts = {};
+
+const lblPlugin = {
+  id:'lbl',
+  afterDatasetsDraw(chart){
+    const ctx = chart.ctx;
+    const allLabels = [];
+
+    function overlaps(a, b){
+      const margin = 3;
+      return !(a.x+a.w/2+margin < b.x-b.w/2 || a.x-a.w/2-margin > b.x+b.w/2 ||
+               a.y+margin < b.y-b.h || a.y-b.h-margin > b.y+b.h);
+    }
+
+    // ── PASS 1: 막대 레이블 (항상 우선 배치) ──
+    chart.data.datasets.forEach((ds, di)=>{
+      if(!ds._lbl) return;
+      const meta = chart.getDatasetMeta(di);
+      if(meta.type !== 'bar') return;
+
+      meta.data.forEach((el, i)=>{
+        const v = ds.data[i];
+        if(v === null || v === undefined) return;
+        const t = ds._fmt ? ds._fmt(v) : String(v);
+        if(!t) return;
+
+        ctx.save();
+        ctx.font = '9px "DM Mono",monospace';
+        const tw = ctx.measureText(t).width;
+        ctx.fillStyle = ds._lc || '#555';
+        ctx.textAlign = 'center';
+        ctx.fillText(t, el.x, el.y - 8);
+        allLabels.push({x: el.x, y: el.y - 8, w: tw + 4, h: 11});
+        ctx.restore();
+      });
+    });
+
+    // ── PASS 2: 선 레이블 (충돌 회피) ──
+    chart.data.datasets.forEach((ds, di)=>{
+      if(!ds._lbl) return;
+      const meta = chart.getDatasetMeta(di);
+      if(meta.type !== 'line') return;
+
+      meta.data.forEach((el, i)=>{
+        const v = ds.data[i];
+        if(v === null || v === undefined) return;
+        const t = ds._fmt ? ds._fmt(v) : String(v);
+        if(!t) return;
+
+        ctx.save();
+        ctx.font = '9px "DM Mono",monospace';
+        const tw = ctx.measureText(t).width;
+        const th = 11;
+        const cx = el.x;
+        const offsets = [-11, 13, -20, 22, -28, 30];
+        for(const off of offsets){
+          const cy = el.y + off;
+          const candidate = {x: cx, y: cy, w: tw + 4, h: th};
+          if(!allLabels.some(l => overlaps(l, candidate))){
+            ctx.fillStyle = ds._lc || '#888';
+            ctx.textAlign = 'center';
+            ctx.fillText(t, cx, cy);
+            allLabels.push(candidate);
+            break;
+          }
+        }
+        ctx.restore();
+      });
+    });
+
+    // ── PASS 3: 목표선 우측 레이블 ──
+    chart.data.datasets.forEach((ds, di)=>{
+      if(!ds._goalVal) return;
+      const meta = chart.getDatasetMeta(di);
+      if(!meta.data.length) return;
+      const el = meta.data[11];
+      if(!el) return;
+      ctx.save();
+      ctx.font = '9px "DM Mono",monospace';
+      ctx.fillStyle = '#d94f3f';
+      ctx.textAlign = 'left';
+      ctx.fillText(ds._goalVal, el.x + 6, el.y + 3);
+      ctx.restore();
+    });
+  }
+};
+Chart.register(lblPlugin);
+
+const baseOpts = (yFmt)=>({
+  responsive:true, maintainAspectRatio:false,
+  layout:{padding:{top:32, left:4, right:40}},
+  plugins:{legend:{display:false},tooltip:{
+    backgroundColor:'rgba(255,255,255,.98)',borderColor:'rgba(0,0,0,.1)',borderWidth:1,
+    titleColor:'#6b7280',bodyColor:'#1a1d23',
+    titleFont:{family:'"DM Mono",monospace',size:10},
+    bodyFont:{family:'"Noto Sans KR",sans-serif',size:12},
+    padding:10,cornerRadius:8
+  }},
+  scales:{
+    x:{grid:{display:false},border:{display:false},ticks:{font:{family:'"DM Mono",monospace',size:9},color:'#9ca3af',autoSkip:false,maxRotation:0}},
+    y:{grid:{color:'rgba(0,0,0,.06)',lineWidth:1},border:{display:false},
+       ticks:{font:{family:'"DM Mono",monospace',size:9},color:'#9ca3af',callback:yFmt||(v=>v)},
+       afterDataLimits(scale){ scale.max = scale.max * 1.28; }}
+  }
+});
+
+function buildCharts(){
+  calcRates();
+  ['c1','c2','c3','c4'].forEach(id=>{ if(charts[id]){charts[id].destroy();} });
+
+  // 선 공통 스타일
+  const lineStyle = (color, lc) => ({
+    type:'line', borderColor:color, backgroundColor:'transparent',
+    pointRadius:3, pointBackgroundColor:color,
+    pointBorderWidth:0,
+    pointHoverRadius:4, pointHoverBackgroundColor:color,
+    pointHoverBorderWidth:0,
+    tension:0, borderWidth:1.5, order:1,
+    _lbl:true, _lc:lc, _fmt:undefined
+  });
+  const goalLine = (val, fmt) => ({
+    type:'line', label:'목표',
+    data:Array(12).fill(val),
+    borderColor:'#d94f3f', borderDash:[5,4],
+    backgroundColor:'transparent', pointRadius:0,
+    borderWidth:1.5, order:2,
+    _goalVal: fmt ? fmt(val) : String(val)
+  });
+  const barStyle = (color) => ({
+    type:'bar', backgroundColor:color,
+    borderRadius:3, borderSkipped:false,
+    order:3, _lbl:true, _lc: color==='rgba(37,99,201,.7)'?'#1a5cb8':'#1a5cb8'
+  });
+
+  charts.c1 = new Chart(document.getElementById('c1'),{
+    data:{labels:MON, datasets:[
+      {...lineStyle('#555b6e','#555b6e'), label:'25년', data:[...DATA.prev_defect], _fmt:v=>String(v)},
+      goalLine(+(TARGETS.defect/12).toFixed(0), v=>'목표 '+v),
+      {...barStyle('rgba(37,99,201,.7)'), label:'26년', data:[...DATA.defect], _fmt:v=>String(v)}
+    ]},
+    options:baseOpts()
+  });
+
+  charts.c2 = new Chart(document.getElementById('c2'),{
+    data:{labels:MON, datasets:[
+      {...lineStyle('#555b6e','#555b6e'), label:'25년', data:[...DATA.prev_defectRate], _fmt:v=>v.toFixed(2)+'%'},
+      {...barStyle('rgba(37,99,201,.7)'), label:'26년', data:[...DATA.defectRate], _fmt:v=>v!==null?v.toFixed(2)+'%':null}
+    ]},
+    options:baseOpts(v=>v.toFixed(2)+'%')
+  });
+
+  charts.c3 = new Chart(document.getElementById('c3'),{
+    data:{labels:MON, datasets:[
+      {...lineStyle('#555b6e','#555b6e'), label:'25년', data:[...DATA.prev_repair], _fmt:v=>v.toFixed(1)},
+      goalLine(+(TARGETS.repair/12).toFixed(1), v=>'목표 '+v),
+      {...barStyle('rgba(74,178,100,.75)'), label:'26년', data:[...DATA.repair], _fmt:v=>v!==null?v.toFixed(1):null, _lc:'#2e7d45'}
+    ]},
+    options:baseOpts()
+  });
+
+  charts.c4 = new Chart(document.getElementById('c4'),{
+    data:{labels:MON, datasets:[
+      {...lineStyle('#555b6e','#555b6e'), label:'25년', data:[...DATA.prev_repairRate], _fmt:v=>v!==null?v.toFixed(2)+'%':null},
+      {...barStyle('rgba(74,178,100,.75)'), label:'26년', data:[...DATA.repairRate], _fmt:v=>v!==null?v.toFixed(2)+'%':null, _lc:'#2e7d45'}
+    ]},
+    options:baseOpts(v=>v.toFixed(2)+'%')
+  });
+}
+
+// ── KPI CARDS ──
+function buildKPI(){
+  calcRates();
+  const n = countValid(DATA.defect);  // 현재 입력된 월 수 (4월 = 4)
+
+  const sumSales   = sumValid(DATA.sales);
+  const sumDefect  = sumValid(DATA.defect);
+  const sumBrand   = sumValid(DATA.brand);
+  const sumRepair  = sumValid(DATA.repair);
+  const avgClaim   = countValid(DATA.claim)>0 ? Math.round(sumValid(DATA.claim)/countValid(DATA.claim)) : 0;
+  const defectRate = sumSales>0 ? (sumDefect/sumSales*100) : 0;
+  const brandRate  = sumSales>0 ? (sumBrand/sumSales*100)  : 0;
+  const repairRate = sumSales>0 ? (sumRepair/sumSales*100)  : 0;
+
+  // n개월 기준 목표 (연간 목표 × n/12)
+  const tDefect  = +(TARGETS.defect  / 12 * n).toFixed(0);
+  const tBrand   = +(TARGETS.brand   / 12 * n).toFixed(0);
+  const tRepair  = +(TARGETS.repair  / 12 * n).toFixed(1);
+  // 비율 목표는 연간과 동일 (매월 동일 비율로 관리)
+  const tDefectRate = TARGETS.defect && sumSales > 0 ? (TARGETS.defect / (sumSales / n * 12) * 100) : 0;
+  const tBrandRate  = TARGETS.brand  && sumSales > 0 ? (TARGETS.brand  / (sumSales / n * 12) * 100) : 0;
+  const tRepairRate = TARGETS.repair && sumSales > 0 ? (TARGETS.repair / (sumSales / n * 12) * 100) : 0;
+
+  const cards = [
+    {cls: defectRate<=tDefectRate||!tDefectRate?'ok':'warn',
+     name:'불량률', val:defectRate.toFixed(2)+'%', unit:'',
+     target:`${n}개월 목표 ${tDefectRate.toFixed(2)}%`,
+     delta: defectRate<=tDefectRate||!tDefectRate?{t:'달성',c:'dn'}:{t:'초과',c:'up'}},
+
+    {cls: brandRate<=tBrandRate||!tBrandRate?'ok':'warn',
+     name:'브랜드비율', val:brandRate.toFixed(2)+'%', unit:'',
+     target:`${n}개월 목표 ${tBrandRate.toFixed(2)}%`,
+     delta: brandRate<=tBrandRate||!tBrandRate?{t:'달성',c:'dn'}:{t:'초과',c:'up'}},
+
+    {cls: repairRate<=tRepairRate||!tRepairRate?'ok':'warn',
+     name:'하자보수비율', val:repairRate.toFixed(2)+'%', unit:'',
+     target:`${n}개월 목표 ${tRepairRate.toFixed(2)}%`,
+     delta: repairRate<=tRepairRate||!tRepairRate?{t:'달성',c:'dn'}:{t:'대폭 초과',c:'up'}},
+
+    {cls: avgClaim<=TARGETS.claim?'ok':'caution',
+     name:'건당 클레임비용', val:avgClaim.toLocaleString(), unit:'원',
+     target:`목표 ${TARGETS.claim.toLocaleString()}원`,
+     delta: avgClaim<=TARGETS.claim?{t:'달성',c:'dn'}:{t:'초과',c:'up'}},
+
+    {cls: sumDefect<=tDefect?'ok':'warn',
+     name:'불량 건수 (누적)', val:sumDefect.toLocaleString(), unit:'건',
+     target:`${n}개월 목표 ${tDefect.toLocaleString()}건`,
+     delta: sumDefect<=tDefect?{t:'달성',c:'dn'}:{t:'초과',c:'up'}},
+
+    {cls: sumBrand<=tBrand?'ok':'caution',
+     name:'브랜드 건수 (누적)', val:sumBrand.toLocaleString(), unit:'건',
+     target:`${n}개월 목표 ${tBrand.toLocaleString()}건`,
+     delta: sumBrand<=tBrand?{t:'달성',c:'dn'}:{t:'주의',c:'mid'}},
+
+    {cls: sumRepair<=tRepair?'ok':'warn',
+     name:'하자보수비 (누적)', val:sumRepair.toFixed(1), unit:'백만',
+     target:`${n}개월 목표 ${tRepair}백만원`,
+     delta: sumRepair<=tRepair?{t:'달성',c:'dn'}:{t:'초과',c:'up'}},
+
+    {cls:'info',
+     name:'매출액 (누적)', val:(sumSales/100).toFixed(0), unit:'억',
+     target:'25년 실적 2,612억',
+     delta:{t:'진행 중',c:''}},
+  ];
+
+  const kpiEl = document.getElementById('kpiGrid');
+  if(!kpiEl) return;
+  kpiEl.innerHTML = cards.map(c=>`
+    <div class="kpi-card ${c.cls}">
+      <div class="kpi-top"><span class="kpi-name">${c.name}</span><span style="font-size:16px;color:var(--text3)">●</span></div>
+      <div class="kpi-value">${c.val}<span class="kpi-unit">${c.unit}</span></div>
+      <div class="kpi-meta">
+        <span class="kpi-target">${c.target}</span>
+        <span class="kpi-delta ${c.delta.c}">${c.delta.c==='dn'?'▼':c.delta.c==='up'?'▲':'—'} ${c.delta.t}</span>
+      </div>
+    </div>`).join('');
+
+  // hero
+  document.getElementById('heroDefectCount').textContent = sumDefect;
+  document.getElementById('heroDefectPct').textContent = `목표 ${TARGETS.defect.toLocaleString()}건 대비 ${Math.round(sumDefect/TARGETS.defect*100)}%`;
+}
+
+// ── DETAIL TABLE ──
+function buildTable(){
+  calcRates();
+  const n = countValid(DATA.defect);
+  const labels = MON.slice(0,6);
+  const rows = [
+    {label:'매출액(백만)', data:DATA.sales, fmt:v=>v?v.toLocaleString():'—', target:null},
+    {label:'불량(건)',     data:DATA.defect, fmt:v=>v??'—', target:TARGETS.defect},
+    {label:'브랜드(건)',   data:DATA.brand,  fmt:v=>v??'—', target:TARGETS.brand},
+    {label:'불량률',       data:DATA.defectRate, fmt:v=>v!==null?pillHTML(v,0.54/12*n,'p-ok','p-warn','p-bad',v.toFixed(2)+'%'):'—', target:null, raw:true},
+    {label:'브랜드비율',    data:DATA.brandRate,  fmt:v=>v!==null?pillHTML(v,0.23/12*n,'p-ok','p-warn','p-bad',v.toFixed(2)+'%'):'—', target:null, raw:true},
+    {label:'하자보수비',    data:DATA.repair, fmt:v=>v??'—', target:TARGETS.repair},
+    {label:'하자보수비율',  data:DATA.repairRate, fmt:v=>v!==null?pillHTML(v,0.14/12*n,'p-ok','p-warn','p-bad',v.toFixed(2)+'%'):'—', target:null, raw:true},
+    {label:'건당클레임(원)',data:DATA.claim,  fmt:v=>v?v.toLocaleString():'—', target:TARGETS.claim},
+  ];
+
+  function pillHTML(val,thr,ok,mid,bad,display){
+    const cls = val<=thr*0.9 ? ok : val<=thr*1.1 ? mid : bad;
+    return `<span class="pill ${cls}">${display}</span>`;
+  }
+
+  const sumFor = (arr) => arr.reduce((a,v)=>v!==null?a+v:a,0);
+
+  const tbody = document.getElementById('detailTbody');
+  if(!tbody) return;
+  tbody.innerHTML = rows.map(r=>`
+    <tr>
+      <td class="row-label">${r.label}</td>
+      ${Array.from({length:12},(_,i)=>`<td style="text-align:center">${r.raw ? r.fmt(r.data[i]) : (r.data[i]!==null ? r.fmt(r.data[i]) : '<span style="color:var(--text3)">—</span>')}</td>`).join('')}
+      <td style="text-align:center;color:var(--blue);font-family:'DM Mono',monospace;font-size:11px;font-weight:500">${r.raw ? '—' : sumFor(r.data.slice(0,n)).toLocaleString()}</td>
+    </tr>`).join('');
+}
+
+// ── PROGRESS ──
+function buildProgress(){
+  calcRates();
+  const n = countValid(DATA.defect);
+  const sumSales   = sumValid(DATA.sales);
+  const sumDefect  = sumValid(DATA.defect);
+  const sumBrand   = sumValid(DATA.brand);
+  const sumRepair  = sumValid(DATA.repair);
+  const avgClaim   = countValid(DATA.claim)>0 ? Math.round(sumValid(DATA.claim)/countValid(DATA.claim)) : 0;
+  const defectRate = sumSales>0 ? +(sumDefect/sumSales*100).toFixed(2) : 0;
+  const brandRate  = sumSales>0 ? +(sumBrand/sumSales*100).toFixed(2)  : 0;
+  const repairRate = sumSales>0 ? +(sumRepair/sumSales*100).toFixed(2)  : 0;
+
+  // n개월 기준 목표
+  const tDefect  = +(TARGETS.defect  / 12 * n).toFixed(0);
+  const tBrand   = +(TARGETS.brand   / 12 * n).toFixed(0);
+  const tRepair  = +(TARGETS.repair  / 12 * n).toFixed(1);
+  const tDefectRate = sumSales>0 ? +(TARGETS.defect  / (sumSales/n*12) * 100).toFixed(2) : 0.54;
+  const tBrandRate  = sumSales>0 ? +(TARGETS.brand   / (sumSales/n*12) * 100).toFixed(2) : 0.23;
+  const tRepairRate = sumSales>0 ? +(TARGETS.repair  / (sumSales/n*12) * 100).toFixed(2) : 0.14;
+
+  const prows = [
+    {label:`불량 건수 — ${sumDefect.toLocaleString()}건 / ${n}개월 목표 ${tDefect.toLocaleString()}건`, val:sumDefect, target:+tDefect},
+    {label:`불량률 — ${defectRate}% / ${n}개월 목표 ${tDefectRate}%`, val:defectRate, target:tDefectRate, inv:true},
+    {label:`브랜드 건수 — ${sumBrand.toLocaleString()}건 / ${n}개월 목표 ${tBrand.toLocaleString()}건`, val:sumBrand, target:+tBrand},
+    {label:`브랜드비율 — ${brandRate}% / ${n}개월 목표 ${tBrandRate}%`, val:brandRate, target:tBrandRate, inv:true},
+    {label:`하자보수비율 — ${repairRate}% / ${n}개월 목표 ${tRepairRate}%`, val:repairRate, target:tRepairRate, inv:true},
+    {label:`건당 클레임 — ${avgClaim.toLocaleString()}원 / 목표 ${TARGETS.claim.toLocaleString()}원`, val:avgClaim, target:TARGETS.claim, inv:true},
+    {label:`하자보수비 — ${sumRepair.toFixed(1)}백만 / ${n}개월 목표 ${tRepair}백만`, val:sumRepair, target:+tRepair},
+  ];
+
+  const progEl = document.getElementById('progressRows');
+  if(!progEl) return;
+
+  progEl.innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px">
+      ${prows.map(p=>{
+        let pct, status, scls, barColor, bgColor, textColor;
+        if(p.inv){
+          pct = Math.min(100, p.target>0 ? p.val/p.target*100 : 0);
+          if(p.val<=p.target){status='달성';scls='ok';barColor='#1f8f5a';bgColor='#edf7f1';textColor='#1a7a4a';}
+          else if(p.val<=p.target*1.3){status='주의';scls='warn';barColor='#c07a10';bgColor='#fef9ec';textColor='#9a6008';}
+          else{status='초과';scls='bad';barColor='#d94f3f';bgColor='#fef2f1';textColor='#b83a2c';pct=100;}
+        } else {
+          pct = Math.min(100, p.target>0 ? p.val/p.target*100 : 0);
+          if(pct>=100){status='달성';barColor='#1f8f5a';bgColor='#edf7f1';textColor='#1a7a4a';}
+          else if(pct>=70){status='진행';barColor='#2563c9';bgColor='#eff4fe';textColor='#1a4fa0';}
+          else{status='달성';barColor='#1f8f5a';bgColor='#edf7f1';textColor='#1a7a4a';}
+        }
+        // 짧은 레이블 추출
+        const shortLabel = p.label.split(' — ')[0];
+        const vals = p.label.split(' — ')[1] || '';
+        return `<div style="background:${bgColor};border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span style="font-size:11px;font-weight:500;color:var(--text)">${shortLabel}</span>
+            <span style="font-size:10px;font-family:'DM Mono',monospace;padding:2px 7px;border-radius:20px;background:rgba(0,0,0,.06);color:${textColor};font-weight:500">${status}</span>
+          </div>
+          <div style="font-size:10px;color:var(--text2);font-family:'DM Mono',monospace;line-height:1.4">${vals.replace(' / ','\n').split('\n').map(s=>`<div>${s}</div>`).join('')}</div>
+          <div style="height:4px;background:rgba(0,0,0,.08);border-radius:2px;overflow:hidden">
+            <div style="height:100%;width:${pct.toFixed(0)}%;background:${barColor};border-radius:2px;transition:width .6s ease"></div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+}
+
+// ── FULL REFRESH ──
+function refresh(){
+  buildKPI(); buildTable(); buildCharts(); buildDeptTable();
+  const n = countValid(DATA.defect);
+  document.getElementById('periodBadge').textContent = `26년 1~${n}월 누적`;
+}
+
+// ════════════════
+// MODAL LOGIC
+// ════════════════
+let currentTab = 'manual';
+let selectedMonth = 0;
+let pendingData = null;
+
+function openModal(tab){
+  document.getElementById('modalOverlay').classList.add('open');
+  switchTab(tab || 'manual');
+  buildManualForm();
+}
+
+function closeModal(){
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.getElementById('modalMsg').textContent = '';
+  const pa = document.getElementById('previewArea');
+  if(pa) pa.style.display = 'none';
+  pendingData = null;
+}
+function handleOverlayClick(e){ if(e.target===e.currentTarget)closeModal(); }
+
+function switchTab(tab){
+  currentTab = tab;
+  ['manual','dept','excel'].forEach(t=>{
+    document.getElementById(`tab-${t}`).classList.toggle('active', t===tab);
+    document.getElementById(`panel-${t}`).classList.toggle('active', t===tab);
+  });
+  const subtitles = {
+    manual: '월별 KPI 수기 입력 · 목표값 수정',
+    dept:   '부문별 월별 데이터 입력',
+    excel:  '엑셀 파일 업로드 · 붙여넣기'
+  };
+  const sub = document.getElementById('modalSubtitle');
+  if(sub) sub.textContent = subtitles[tab] || '';
+  if(tab === 'dept') buildDeptInputForm();
+}
+
+// ── 부문별 입력 ──
+let selectedDept = 0;
+
+const DEPT_FIELDS = [
+  {key:'sales',  label:'매출액',        unit:'백만원'},
+  {key:'defect', label:'불량(건)',       unit:'건'},
+  {key:'repair', label:'하자보수비',     unit:'백만원'},
+  {key:'claim',  label:'클레임비용',     unit:'원/건'},
+];
+
+function buildDeptInputForm(){
+  const tabsEl = document.getElementById('deptInputTabs');
+  const formEl = document.getElementById('deptInputForm');
+  if(!tabsEl || !formEl) return;
+
+  tabsEl.innerHTML = DEPT_DATA.map((d,i)=>`
+    <button class="month-btn ${i===selectedDept?'active':''}" onclick="selectDeptInput(${i})">${d.name}</button>
+  `).join('');
+
+  const d = DEPT_DATA[selectedDept];
+  const n = d.defect.filter(v=>v!==null).length;
+
+  formEl.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg3);border-radius:8px;margin-bottom:16px">
+      <span style="font-size:13px;font-weight:500;color:var(--text)">${d.name}</span>
+      <span style="font-size:11px;color:var(--text3);font-family:'DM Mono',monospace">${n > 0 ? `${n}개월 입력됨` : '미입력'}</span>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+      <div style="background:var(--bg3);border-radius:8px;padding:14px">
+        <div style="font-size:10px;font-family:'DM Mono',monospace;letter-spacing:.1em;color:var(--text3);text-transform:uppercase;margin-bottom:10px">25년 실적 (年)</div>
+        ${[
+          {key:'prev_sales',  label:'매출액',    unit:'백만원', val: d.prev_sales},
+          {key:'prev_defect', label:'불량(건)',   unit:'건',     val: d.prev_defect},
+          {key:'prev_repair', label:'하자보수비', unit:'백만원', val: d.prev_repair},
+          {key:'prev_claim',  label:'클레임비용', unit:'원/건',  val: d.prev_claim},
+        ].map(f=>`
+          <div style="display:grid;grid-template-columns:90px 1fr 60px;gap:6px;align-items:center;margin-bottom:7px">
+            <span style="font-size:11px;color:var(--text2)">${f.label}</span>
+            <input type="number" step="any" id="di_${f.key}"
+              value="${f.val??''}" placeholder="—"
+              class="field-input ${f.val!==null&&f.val!==undefined?'has-val':''}"
+              oninput="this.classList.toggle('has-val',this.value!=='')">
+            <span style="font-size:10px;color:var(--text3)">${f.unit}</span>
+          </div>`).join('')}
+      </div>
+      <div style="background:var(--bg3);border-radius:8px;padding:14px">
+        <div style="font-size:10px;font-family:'DM Mono',monospace;letter-spacing:.1em;color:var(--text3);text-transform:uppercase;margin-bottom:10px">목표 설정</div>
+        <div style="display:grid;grid-template-columns:90px 1fr 60px;gap:6px;align-items:center">
+          <span style="font-size:11px;color:var(--text2)">불량 목표(年)</span>
+          <input type="number" step="1" id="di_target"
+            value="${d.target_defect??''}" placeholder="—"
+            class="field-input ${d.target_defect?'has-val':''}"
+            oninput="this.classList.toggle('has-val',this.value!=='')">
+          <span style="font-size:10px;color:var(--text3)">건</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="font-size:10px;font-family:'DM Mono',monospace;letter-spacing:.1em;color:var(--text3);text-transform:uppercase;margin-bottom:8px">26년 월별 데이터</div>
+    <div style="overflow-x:auto;border:1px solid var(--border);border-radius:8px">
+      <table style="width:100%;border-collapse:collapse;font-size:11px;min-width:720px">
+        <thead>
+          <tr style="background:var(--bg3)">
+            <th style="text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);color:var(--text3);font-family:'DM Mono',monospace;font-size:10px;width:100px">항목</th>
+            ${MON.map(m=>`<th style="text-align:center;padding:7px 3px;border-bottom:1px solid var(--border);color:var(--text3);font-family:'DM Mono',monospace;font-size:10px">${m}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>
+          ${DEPT_FIELDS.map((f,fi)=>`
+            <tr style="${fi%2===1?'background:var(--bg3)':''}">
+              <td style="padding:5px 10px;font-size:11px;color:var(--text2);white-space:nowrap;border-bottom:1px solid var(--border)">${f.label}<br><span style="font-size:9px;color:var(--text3)">${f.unit}</span></td>
+              ${(d[f.key]||Array(12).fill(null)).map((v,mi)=>`
+                <td style="padding:2px;border-bottom:1px solid var(--border)">
+                  <input type="number" step="any" id="di_${f.key}_${mi}"
+                    value="${v??''}" placeholder="—"
+                    style="width:100%;min-width:42px;text-align:center;background:${v!==null?'var(--blue-dim)':'transparent'};border:1px solid ${v!==null?'rgba(37,99,201,.3)':'transparent'};border-radius:4px;padding:4px 2px;font-size:11px;color:var(--text);outline:none;font-family:'DM Mono',monospace"
+                    oninput="this.style.background=this.value?'var(--blue-dim)':'transparent';this.style.borderColor=this.value?'rgba(37,99,201,.3)':'transparent'">
+                </td>`).join('')}
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div style="margin-top:14px">
+      <div style="font-size:10px;font-family:'DM Mono',monospace;letter-spacing:.1em;color:var(--text3);text-transform:uppercase;margin-bottom:6px">특이사항</div>
+      <textarea style="width:100%;min-height:52px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:12px;font-family:'Noto Sans KR',sans-serif;color:var(--text);resize:vertical;outline:none;transition:border .15s" id="di_note" placeholder="특이사항을 입력하세요...">${d.note||''}</textarea>
+    </div>
+  `;
+}
+
+function selectDeptInput(i){
+  selectedDept = i;
+  buildDeptInputForm();
+}
+
+function applyDeptData(){
+  const d = DEPT_DATA[selectedDept];
+
+  // 25년 실적
+  const prevKeys = ['prev_sales','prev_defect','prev_repair','prev_claim'];
+  prevKeys.forEach(k=>{
+    const inp = document.getElementById('di_'+k);
+    if(inp && inp.value !== '') d[k] = parseFloat(inp.value);
+    else if(inp && inp.value === '') d[k] = null;
+  });
+
+  // 목표
+  const tgt = document.getElementById('di_target');
+  if(tgt) d.target_defect = tgt.value !== '' ? parseFloat(tgt.value) : null;
+
+  // 26년 월별
+  DEPT_FIELDS.forEach(f=>{
+    MON.forEach((_,mi)=>{
+      const inp = document.getElementById(`di_${f.key}_${mi}`);
+      if(inp) d[f.key][mi] = inp.value !== '' ? parseFloat(inp.value) : null;
+    });
+  });
+
+  // 특이사항
+  const noteEl = document.getElementById('di_note');
+  if(noteEl) d.note = noteEl.value;
+
+  setMsg(`${d.name} 데이터가 반영되었습니다.`, 'ok');
+  refresh();
+  const panelNote = document.getElementById(`note-${selectedDept}`);
+  if(panelNote) panelNote.value = d.note;
+  setTimeout(closeModal, 800);
+}
+
+// ── MANUAL FORM ──
+const FIELDS = [
+  {key:'sales',  label:'매출액',       unit:'백만원', target:'sales'},
+  {key:'defect', label:'불량 건수',     unit:'건',    target:'defect'},
+  {key:'brand',  label:'브랜드 건수',   unit:'건',    target:'brand'},
+  {key:'repair', label:'하자보수비',    unit:'백만원', target:'repair'},
+  {key:'claim',  label:'건당 클레임비용',unit:'원',   target:'claim'},
+];
+
+function buildManualForm(){
+  const el = document.getElementById('monthSelector');
+  if(el) el.innerHTML = MON.map((m,i)=>`
+    <button class="month-btn ${i===selectedMonth?'active':''}" onclick="selectMonth(${i})">${m}</button>`).join('');
+
+  const mf = document.getElementById('manualFields');
+  if(mf) mf.innerHTML = FIELDS.map(f=>`
+    <div style="display:grid;grid-template-columns:130px 1fr 70px 100px;gap:8px;align-items:center;margin-bottom:8px">
+      <div style="font-size:12px;color:var(--text)">${f.label}</div>
+      <input class="field-input ${DATA[f.key][selectedMonth]!==null?'has-val':''}" type="number" step="any" id="inp_${f.key}"
+        value="${DATA[f.key][selectedMonth]??''}" placeholder="—"
+        oninput="this.classList.toggle('has-val',this.value!=='')">
+      <div style="font-size:11px;color:var(--text3)">${f.unit}</div>
+      <div style="font-size:11px;color:var(--text3);text-align:right">${TARGETS[f.target]?.toLocaleString()??'—'}</div>
+    </div>`).join('');
+
+  const tf = document.getElementById('targetFields');
+  if(tf) tf.innerHTML = `
+    <div style="font-size:11px;color:var(--text3);margin-bottom:10px">빈칸은 기존 목표값 유지</div>
+    ${FIELDS.map(f=>`
+    <div style="display:grid;grid-template-columns:130px 1fr 70px;gap:8px;align-items:center;margin-bottom:8px">
+      <div style="font-size:12px;color:var(--text2)">${f.label}</div>
+      <input class="field-input" type="number" step="any" id="tgt_${f.key}"
+        value="${TARGETS[f.target]??''}" placeholder="현재 유지">
+      <div style="font-size:11px;color:var(--text3)">${f.unit}</div>
+    </div>`).join('')}`;
+}
+
+function selectMonth(i){
+  selectedMonth = i;
+  buildManualForm();
+}
+
+// ── EXCEL PARSE ──
+function handleFileUpload(e){
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const wb = XLSX.read(ev.target.result, {type:'binary'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, {header:1, defval:null});
+      applySheetRows(rows);
+    } catch(err){ setMsg('파일 파싱 오류: '+err.message, 'err'); }
+  };
+  reader.readAsBinaryString(file);
+}
+
+function parsePasteData(){
+  const raw = document.getElementById('pasteBox').value.trim();
+  if(!raw){ setMsg('붙여넣기 내용이 없습니다.','err'); return; }
+  const rows = raw.split('\n').map(r=>r.split('\t').map(c=>c.trim()));
+  applySheetRows(rows);
+}
+
+function applySheetRows(rows){
+  const keyMap = {
+    '매출액':     'sales',
+    'sales':      'sales',
+    '불량':       'defect',
+    'defect':     'defect',
+    '브랜드':     'brand',
+    'brand':      'brand',
+    '하자보수비': 'repair',
+    'repair':     'repair',
+    '클레임':     'claim',
+    'claim':      'claim',
+  };
+
+  let parsed = {};
+  let parsedTargets = {};
+  let hasHeader = false;
+
+  // check if first row looks like header
+  const firstCell = String(rows[0]?.[0]??'').toLowerCase();
+  if(isNaN(parseFloat(firstCell))){ hasHeader=true; }
+
+  const dataRows = hasHeader ? rows.slice(1) : rows;
+
+  dataRows.forEach(row=>{
+    const rowKey = String(row[0]??'').trim();
+    let key = null;
+    Object.keys(keyMap).forEach(k=>{ if(rowKey.includes(k)) key=keyMap[k]; });
+    if(!key) return;
+
+    const vals = row.slice(1,13).map(v=>v!==null&&v!==''?parseFloat(v):null);
+    parsed[key] = vals.map(v=>isNaN(v)?null:v);
+    // optional target in col N (index 13)
+    if(row[13]!==null&&row[13]!==''){ parsedTargets[key]=parseFloat(row[13])||null; }
+  });
+
+  if(Object.keys(parsed).length===0){ setMsg('인식된 데이터가 없습니다. 컬럼 형식을 확인하세요.','err'); return; }
+
+  pendingData = {data:parsed, targets:parsedTargets};
+  showPreview(parsed);
+  setMsg(`${Object.keys(parsed).length}개 항목 파싱 완료 — "대시보드 반영"을 눌러 적용하세요.`,'ok');
+}
+
+function showPreview(parsed){
+  const area = document.getElementById('previewArea');
+  area.style.display='block';
+  const keys = Object.keys(parsed);
+  const labels = {sales:'매출액',defect:'불량(건)',brand:'브랜드(건)',repair:'하자보수비',claim:'클레임(원)'};
+  document.getElementById('previewGrid').innerHTML = keys.map(k=>{
+    const sum = parsed[k].reduce((a,v)=>v!==null?a+v:a,0);
+    return `<div class="preview-cell">
+      <div class="preview-cell-label">${labels[k]||k}</div>
+      <div class="preview-cell-val">${k==='claim'?Math.round(sum/Math.max(1,parsed[k].filter(v=>v!==null).length)).toLocaleString():sum.toLocaleString()}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── APPLY DATA ──
+function applyData(){
+  if(currentTab==='manual'){
+    FIELDS.forEach(f=>{
+      const inp = document.getElementById('inp_'+f.key);
+      if(inp && inp.value!==''){
+        DATA[f.key][selectedMonth] = parseFloat(inp.value);
+      }
+      const tgt = document.getElementById('tgt_'+f.key);
+      if(tgt && tgt.value!==''){
+        TARGETS[f.target] = parseFloat(tgt.value);
+      }
+    });
+    setMsg(`${MON[selectedMonth]} 데이터가 반영되었습니다.`,'ok');
+    refresh();
+    setTimeout(closeModal, 800);
+  } else if(currentTab==='dept'){
+    applyDeptData();
+  } else {
+    if(!pendingData){ setMsg('먼저 파일을 업로드하거나 데이터를 붙여넣으세요.','err'); return; }
+    Object.keys(pendingData.data).forEach(k=>{ DATA[k] = pendingData.data[k]; });
+    Object.keys(pendingData.targets).forEach(k=>{ TARGETS[k] = pendingData.targets[k]; });
+    setMsg('엑셀 데이터가 반영되었습니다.','ok');
+    refresh();
+    setTimeout(closeModal, 800);
+  }
+}
+
+function setMsg(msg, type=''){
+  const el = document.getElementById('modalMsg');
+  el.textContent = msg;
+  el.className = 'modal-msg' + (type?' '+type:'');
+}
+
+// drag/drop on excel zone
+const dropZone = document.getElementById('excelDrop');
+if(dropZone){
+  dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.classList.add('dragover')});
+  dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop',e=>{
+    e.preventDefault(); dropZone.classList.remove('dragover');
+    const file=e.dataTransfer.files[0]; if(!file)return;
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      try{
+        const wb=XLSX.read(ev.target.result,{type:'binary'});
+        const ws=wb.Sheets[wb.SheetNames[0]];
+        const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:null});
+        applySheetRows(rows);
+      } catch(err){setMsg('파일 파싱 오류','err');}
+    };
+    reader.readAsBinaryString(file);
+    const titleEl = document.getElementById('excelDropTitle');
+    if(titleEl) titleEl.textContent = file.name;
+  });
+}
+
+// ── INIT ──
+refresh();
+</script>
+</body>
+</html>
